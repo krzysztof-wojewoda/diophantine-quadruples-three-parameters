@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use this software or its computational records, please cite this release."
+title: "Diophantine quadruples with three distinct parameters: code and computational records"
+type: software
+authors:
+  - family-names: Wojewoda
+    given-names: Krzysztof
+version: 1.0.0
+date-released: 2026-12-18
+license: GPL-3.0-or-later
+repository-code: "https://github.com/krzysztof-wojewoda/diophantine-quadruples-three-parameters"
+url: "https://github.com/krzysztof-wojewoda/diophantine-quadruples-three-parameters/releases/tag/v1.0.0"

@@ -58,4 +58,18 @@ The reported large-example recovery timings use the separate executable.
 
 ## Cite the code
 
-Cite the tagged release used for the manuscript's computations.
+Wojewoda, Krzysztof (2026). *Diophantine quadruples with three distinct parameters: code and computational records*. [Version 1.0.0, GitHub](https://github.com/krzysztof-wojewoda/diophantine-quadruples-three-parameters/releases/tag/v1.0.0).
+
+```bibtex
+@misc{wojewoda2026quadruplescode,
+  author       = {Wojewoda, Krzysztof},
+  title        = {Diophantine quadruples with three distinct parameters: code and computational records},
+  year         = {2026},
+  howpublished = {GitHub, version 1.0.0},
+  url          = {https://github.com/krzysztof-wojewoda/diophantine-quadruples-three-parameters/releases/tag/v1.0.0}
+}
+```
+
+## Licence
+
+Copyright © 2026 Krzysztof Wojewoda. The original material in this repository is available under the [GNU General Public License, version 3 or later](LICENSE) (`GPL-3.0-or-later`). The benchmark dependencies `ratpoints` and GMP retain their own licences and are obtained separately.
