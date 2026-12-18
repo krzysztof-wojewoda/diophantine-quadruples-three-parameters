@@ -32,7 +32,9 @@ The ALICE sweep reported in the manuscript covers the following inclusive ranges
 | Initial | 1 to 2,000,000,000 | 764 | [Initial sweep](production/initial/ALICE_MULTISHIFT.txt) |
 | Extension | 2,000,000,001 to 9,250,000,000 | 780 | [Extension](production/extension/ALICE_MULTISHIFT_7DAY.txt) |
 
-The initial array also ran 16 tasks for a published family, with separate outputs from the gap sweep. To inspect the coverage of the reported gap search, use the initial `gap2b` and extension `gap2b_to_9250m` run records in [`results/`](results/). Compare each run configuration and shard checkpoint with its merged summary and witness output. The sweep returned one witness to Problem 5.14, found at gap 3,528,792,000. Permutations and simultaneous negations are identified, and scaled copies are counted separately.
+The initial array also ran 16 tasks for a published family, with separate outputs from the gap sweep. The [initial shard table](results/initial/gap2b/checkpoints.csv) and [extension shard table](results/extension/gap2b_to_9250m/checkpoints.csv) list each shard's assigned and checked gap counts, completion status, and final checkpoint time. Each sweep's results directory includes its `run.json` manifest, final `summary.json`, merged witness files, and `checkpoints.zip` containing the original ALICE checkpoint JSONs. Shard assignments use interleaved blocks defined by `run.json` and the production code.
+
+The sweep returned one witness to Problem 5.14, found at gap 3,528,792,000. Permutations and simultaneous negations are identified, and scaled copies are counted separately.
 
 ## Reproduce the benchmarks
 
