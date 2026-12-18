@@ -1,0 +1,3 @@
+# The ALICE run manifests fingerprint production Python file bytes.
+production/**/*.py text eol=lf
+production/**/*.slurm text eol=lf

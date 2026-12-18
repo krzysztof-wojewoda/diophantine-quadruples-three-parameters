@@ -1,0 +1,67 @@
+MA3516 | Problems 5.14 and 5.15 | Seven-day gap extension
+
+This release searches parameter gaps from 2,000,000,001 through
+9,250,000,000 inclusive. It continues the completed 2-billion-gap sweep
+in a separate scratch directory. All 780 tasks search gaps. Each uses
+one CPU and approximately 9.29 million gaps. Earlier scratch directories
+can still be read with the previous release.
+
+The estimated runtime is around 144 hours per shard on average, based on
+sampled counts of candidate comparisons and local Python measurements.
+Actual task runtimes and start times will vary. ALICE's medium partition
+allows seven days. Each worker checkpoints periodically and pauses at
+6 days 23 hours 50 minutes or on Slurm's advance USR1 signal.
+
+SUBMIT THE ARRAY AND ITS REPORT
+
+Extract the files into a new folder on ALICE, then run the following
+from that folder. Set PROJECT to the HPC project code for your login.
+Keep the working folder available until all jobs have exited.
+
+  PROJECT=YOUR_PROJECT_CODE
+  PY=$(command -v python3)
+  RUNS="$SCRATCHDIR/dn_multishift_9p25b"
+  LOG="$RUNS/slurm/%x-%A_%a.log"
+  mkdir -p "$RUNS/slurm"
+
+  if JOB=$(sbatch --parsable -A "$PROJECT" --array=0-779%780 --output="$LOG" dn_multishift_7day.slurm production "$RUNS" "$PY"); then
+    if MERGE=$(sbatch --parsable -A "$PROJECT" --partition=short --time=12:00:00 --dependency="afterany:${JOB%%;*}" --output="$RUNS/slurm/merge-%A.log" dn_multishift_7day.slurm merge-campaign "$RUNS" "$PY"); then
+      MERGE_LOG="$RUNS/slurm/merge-${MERGE%%;*}.log"
+      printf 'Search job %s\nReport log %s\n' "$JOB" "$MERGE_LOG"
+    fi
+  fi
+
+The report starts after all tasks in the array exit. Save its printed
+log path so you can read it after reconnecting. You can also check the
+checkpoints and witnesses while the array is active:
+
+  "$PY" -B dn_multishift_campaign.py --campaign 7day status "$RUNS"
+
+READ THE REPORT AND RESUME IF NEEDED
+
+  cat "$MERGE_LOG"
+
+The report lists distinct witnesses and their parameters separately for
+quadruples (5.14) and quintuples (5.15). It also lists paused, interrupted,
+and missing task IDs. An incomplete run gives the witnesses seen so far
+and exits with status 2. Once complete, the report verifies the results,
+writes "$RUNS/witnesses.jsonl", and leaves the gap summary at
+"$RUNS/gap2b_to_9250m/summary.json". An empty verified witness file means
+zero witnesses in this gap interval.
+
+To resume from the report, set MERGE_LOG to the saved log path if needed
+and use the same PROJECT, PY, RUNS, LOG and code folder. This submits
+only the listed tasks and queues a new report after they exit:
+
+  RETRY=$(sed -n 's/^RESUME_ARRAY=//p' "$MERGE_LOG" | tail -n 1)
+  if [ -n "$RETRY" ]; then
+    if JOB=$(sbatch --parsable -A "$PROJECT" --array="${RETRY}%780" --output="$LOG" dn_multishift_7day.slurm production "$RUNS" "$PY"); then
+      if MERGE=$(sbatch --parsable -A "$PROJECT" --partition=short --time=12:00:00 --dependency="afterany:${JOB%%;*}" --output="$RUNS/slurm/merge-%A.log" dn_multishift_7day.slurm merge-campaign "$RUNS" "$PY"); then
+        MERGE_LOG="$RUNS/slurm/merge-${MERGE%%;*}.log"
+        printf 'Resume job %s\nReport log %s\n' "$JOB" "$MERGE_LOG"
+      fi
+    fi
+  fi
+
+ALICE queues: https://alice-docs.le.ac.uk/Running_Jobs/partitions/
+Project limits: https://alice-docs.le.ac.uk/Running_Jobs/accounts/

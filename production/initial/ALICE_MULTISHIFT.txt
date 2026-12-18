@@ -1,0 +1,141 @@
+MA3516 | Searching Problems 5.14 and 5.15 on ALICE
+2-billion-gap / 780-task edition, 19 November 2026
+
+QUICK START
+
+Copy the files in production/initial to a project directory on ALICE. Run
+these commands there. Keep the Python files together. Python 3.9+ with its
+standard library, including sqlite3, suffices.
+Use the project code assigned to the submitting user's own ALICE login.
+
+  PROJECT=YOUR_PROJECT_CODE
+  PY=$(command -v python3)
+  RUNS="$SCRATCHDIR/dn_multishift_2b"
+  LOG="$RUNS/slurm/%x-%A_%a.log"
+  mkdir -p "$RUNS/slurm"
+
+One-task Slurm pilot, including the known gap-720 quadruple:
+  sbatch -A "$PROJECT" --output="$LOG" -t 00:15:00 dn_multishift.slurm "$RUNS/pilot" 1 search 1 50000 "$PY" 600
+
+When it finishes, verify the pilot:
+  "$PY" dn_multishift.py merge "$RUNS/pilot"
+Expected: complete true, 50000 finished_units, 23 two_parameter_parents,
+0 problem_5_14 and 0 problem_5_15.
+
+PRODUCTION ARRAY: 780 TASKS TOTAL
+
+  sbatch -A "$PROJECT" --array=0-779%780 --output="$LOG" dn_multishift.slurm production "$RUNS" "$PY"
+
+Tasks 0 through 763 search the gaps 1 through 2000000000. Tasks 764
+through 779 search the Dujella--Petricevic family. The array has 764 + 16
+tasks, leaving 20 of the 800 running-job slots for other jobs. Use the
+full-array submission once, then run the merge/report after it exits.
+
+Each task uses one CPU and 1 GiB. The search and family runs have separate
+coverage statements and output directories. The production sweep includes
+the small pilot range so the final merge covers the entire interval.
+The family range is |v| <= 512 and 1 <= w <= 512. It contains 524800
+positions before tests of coprimality, distinct entries and nonzero shifts.
+The two campaigns can overlap mathematically. Avoid adding their parent
+counts as if all records were distinct.
+
+For fewer simultaneous tasks, change %780 to a lower number in the launch
+command and keep 0-779. Leicester lists 800 running jobs, 6000 queued jobs
+and 1280 CPUs per project-enabled user. Slurm schedules tasks as resources
+become available. The short partition allows 24 h per task. The default
+session saves and pauses at 85800 s (23 h 50 min). Slurm also sends USR1
+about ten minutes before the limit. When overriding Slurm's walltime, pass
+a shorter Python time allowance after "$PY".
+
+CHECK WITNESSES AND PROGRESS
+
+  "$PY" -B dn_multishift_campaign.py status "$RUNS"
+
+This prints completed and paused counts for each run, a count for each
+problem, and the entries and parameters of every witness found so far.
+Repeated witnesses are shown once. Stdout and stderr share one .log per
+task in "$RUNS/slurm" for troubleshooting. Use squeue --me for live Slurm
+states. The progress command reports the last saved states from Python.
+
+Each shard has checkpoint.json and records.jsonl. A "parent" is a
+quadruple with exactly two nonzero parameters. A "5.14" record has at
+least three; a "5.15" record is a quintuple with at least two. True hits
+are flushed and printed immediately. Ordinary parents are buffered until
+a checkpoint and can be replayed after interruption. Every record includes
+the complete signed nonzero parameter list and all roots. Roots follow
+lexicographic index pairs for the sorted printed entries. Each tuple and
+its simultaneous negative share one record. Integer scales are retained.
+
+RESUME
+
+Keep the same output directory and Python files. Once the previous task is
+off the queue, resubmit just its array index. For instance, to resume gap
+shards 3 and 7 and family shard 0, use task IDs 3, 7 and 764:
+
+  sbatch -A "$PROJECT" --array=3,7,764%3 --output="$LOG" dn_multishift.slurm production "$RUNS" "$PY"
+
+The family task ID is the family shard number plus 764. Use the matching
+release and root to resume any earlier campaign at its original bounds.
+
+An identical re-submission of a completed shard exits immediately. A writer
+lock rejects two simultaneous writers to the same shard. A hard kill may
+replay the last outer line or work since the last checkpoint. A partial
+seed/family input is repeated. The journal is synchronized before advancing
+the checkpoint; a torn final append is saved in a .partial-tail file and
+repaired on resume. The program does not submit its own continuations.
+
+FINAL MERGE
+
+Once the production array has exited, even if some tasks paused, submit
+one merge/report job and note its log path:
+
+  MERGE_JOB=$(sbatch --parsable -A "$PROJECT" --output="$RUNS/slurm/merge-%A.log" -t 12:00:00 dn_multishift.slurm merge-campaign "$RUNS" "$PY")
+  MERGE_LOG="$RUNS/slurm/merge-${MERGE_JOB%%;*}.log"
+  printf '%s\n' "$MERGE_LOG"
+
+After the merge/report job exits:
+
+  cat "$MERGE_LOG"
+
+The report counts and lists all distinct quadruple (5.14) and quintuple
+(5.15) witnesses separately. It gives the exact original Slurm task IDs
+for paused shards, shards last saved as running, and shards with no
+checkpoint. An incomplete run shows witnesses found so far and exits with
+status 2. Copy the IDs after RESUME_ARRAY= or resubmit directly from the log:
+
+  RETRY=$(sed -n 's/^RESUME_ARRAY=//p' "$MERGE_LOG" | tail -n 1)
+  if [ -n "$RETRY" ]; then
+    sbatch -A "$PROJECT" --array="${RETRY}%780" --output="$LOG" dn_multishift.slurm production "$RUNS" "$PY"
+  fi
+
+Repeat the merge/report once that array has exited.
+
+After a successful merge, all verified witnesses for both problems are in
+"$RUNS/witnesses.jsonl". An empty file means there were zero witnesses in
+the completed runs. Each run subdirectory also has its own summary.json
+with the searched coverage and counts. The final merge checks square roots
+and full parameter lists.
+Save the release, checkpoints and verified results to backed-up storage.
+The next gap band begins at 2000000001 in a new directory.
+
+WHAT EACH SEARCH COVERS
+
+search: every signed integer quadruple with a pair of nonzero parameters at
+the stated positive gap, up to global sign. Every parent is checked for ALL
+third parameters. Every possible distinct nonzero fifth entry preserving
+that pair is tested. Neither tuple entries nor the individual shifts have
+a search cutoff. The main limit is on their difference, and peak running
+time varies sharply with its divisor count.
+
+family: Dujella and Petricevic (2020), Proposition 2, in the standard
+unreduced integral scaling. Checks all third parameters on each quadruple
+and all fifth entries for the TWO CONSTRUCTED shifts. This covers one
+published family. If it produces a parent with more shifts, its entries
+can also be tested at all parameter pairs. The family height must
+satisfy 1024*H^4 < 2^64 so the advertised exact factor components fit.
+
+Sources and cluster instructions:
+  Dujella and Petricevic, https://arxiv.org/pdf/1902.00777 (Theorem 1, Section 2, Proposition 2).
+  ALICE accounts and project limits: https://alice-docs.le.ac.uk/Running_Jobs/accounts/
+  Array syntax and short-job etiquette: https://alice-docs.le.ac.uk/Running_Jobs/array/
+  Partitions and time limits: https://alice-docs.le.ac.uk/Running_Jobs/partitions/
